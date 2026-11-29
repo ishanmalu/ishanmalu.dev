@@ -90,6 +90,32 @@
       x.restore(); x.globalAlpha = 1; x.fillStyle = c;
       x.beginPath(); x.arc(w / 2, h / 2, R * .42, 0, 7); x.fill();
     },
+    corral(x, w, h, t, c) {
+      x.fillStyle = '#0b0b10'; x.fillRect(0, 0, w, h);
+      const cx = w / 2, cy = h * .5, R = Math.min(w, h) * .34, P = 7, k = (t % P) / P;
+      // the fence: posts rise, then the rail draws round, closing at the gate
+      const posts = 14, draw = Math.min(1, Math.max(0, (k - .12) / .3));
+      x.strokeStyle = c; x.globalAlpha = .45; x.lineWidth = 1.6;
+      x.beginPath(); x.arc(cx, cy, R, Math.PI * .25, Math.PI * .25 + draw * Math.PI * 2); x.stroke();
+      x.globalAlpha = 1; x.fillStyle = c;
+      for (let i = 0; i < posts; i++) {
+        const a = Math.PI * .25 + (i / posts) * Math.PI * 2, on = Math.min(1, Math.max(0, (k * posts * 1.6) - i * .4));
+        x.save(); x.translate(cx + Math.cos(a) * R, cy + Math.sin(a) * R); x.rotate(a);
+        x.globalAlpha = on; x.fillRect(-5 * on, -2.5, 10 * on, 5); x.restore();
+      }
+      // the herd walks in through the gate and settles
+      const herd = ['#d97757', '#10a37f', '#4f8df9', '#b28cff', '#f2b56b', '#6cc7d9'];
+      herd.forEach((col, i) => {
+        const s = Math.min(1, Math.max(0, (k - .3 - i * .05) / .3)), e = 1 - (1 - s) ** 3;
+        const ga = Math.PI * .25 + (i - 2.5) * .25, far = R * 2.6;
+        const ea = (i / herd.length) * Math.PI * 2, er = i ? R * .45 : 0;
+        const px = cx + Math.cos(ga) * far * (1 - e) + Math.cos(ea) * er * e;
+        const py = cy + Math.sin(ga) * far * (1 - e) + Math.sin(ea) * er * e + Math.sin(t * 3 + i) * 1.5 * e;
+        x.globalAlpha = Math.min(1, s * 2) * (k > .92 ? (1 - k) / .08 : 1);
+        x.fillStyle = col; x.beginPath(); x.roundRect(px - 7, py - 7, 14, 14, 4); x.fill();
+      });
+      x.globalAlpha = 1;
+    },
     kulku(x, w, h, t, c) {
       x.fillStyle = '#0e0d0b'; x.fillRect(0, 0, w, h);
       // a route with a bus gliding along it
