@@ -255,10 +255,10 @@ footer a:hover { color: var(--ink); }
 .c-chat b { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .c-chat em { grid-column: 2; font-style: normal; color: var(--dim); font-size: 10.5px; }
 .dot { width: 7px; height: 7px; border-radius: 50%; margin-top: 5px; background: #555; }
-.dot.run { background: #3ddc84; animation: c-pulse 1.6s infinite; }
-.dot.ask { background: #ffb340; animation: c-pulse 1s infinite; }
+.dot.run { background: #3ddc84; animation: c-pulse 2.4s ease-in-out infinite; }
+.dot.ask { background: #ffb340; animation: c-pulse 1.4s ease-in-out infinite; }
 .dot.wait { background: var(--a); } .dot.done { background: #6e6e73; }
-@keyframes c-pulse { 50% { box-shadow: 0 0 0 4px #ffffff10; opacity: .55; } }
+@keyframes c-pulse { 50% { opacity: .45; } }
 .c-main { position: relative; display: flex; flex-direction: column; min-width: 0; }
 .c-top { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid #ffffff10; font-weight: 500; }
 .c-top .grow { flex: 1; }
@@ -268,16 +268,20 @@ footer a:hover { color: var(--ink); }
 .c-gauge .fg { stroke: var(--a); stroke-linecap: round; stroke-dasharray: 94.25; stroke-dashoffset: 94.25; transition: stroke-dashoffset 1.4s cubic-bezier(.2,.8,.2,1); }
 .c-gauge.alt .fg { stroke: #3ddc84; }
 .term { flex: 1; margin: 0; padding: 14px 16px; font: 11.5px/1.65 "Geist Mono", ui-monospace, Menlo, monospace; color: #c9c9d1; white-space: pre-wrap; overflow: hidden; }
+.term span { display: block; min-height: 1.65em; opacity: 0; transform: translateY(3px); transition: opacity .35s ease, transform .35s ease; }
+.term span.on { opacity: 1; transform: none; }
+.term { transition: opacity .5s ease; } .term.fade { opacity: 0; }
 .term .ok { color: #3ddc84; } .term .me { color: var(--a); }
 .c-ask { position: absolute; right: 14px; bottom: 14px; width: 62%; padding: 12px 14px; border-radius: 14px; background: #17171d; border: 1px solid #ffb34055;
-  box-shadow: 0 18px 40px #0009; display: flex; flex-direction: column; gap: 6px; font-size: 12px;
+  box-shadow: 0 12px 28px #0008; display: flex; will-change: transform, opacity; flex-direction: column; gap: 6px; font-size: 12px;
   transform: translateY(16px); opacity: 0; transition: transform .6s cubic-bezier(.2,.8,.2,1), opacity .6s; }
 .c-ask.show { transform: none; opacity: 1; }
 .c-ask code { font: 11.5px "Geist Mono", ui-monospace, monospace; color: #ffd28a; background: #ffffff0a; padding: 5px 8px; border-radius: 6px; }
 .c-ask span { display: flex; gap: 6px; justify-content: flex-end; }
 .c-ask span i { font-style: normal; padding: 4px 12px; border-radius: 99px; background: #ffffff12; }
 .c-ask span i.ok { background: var(--a); color: var(--a-ink); }
-.c-ask.tap span i.ok { transform: scale(.92); filter: brightness(1.2); }
+.c-ask span i { transition: transform .2s ease; }
+.c-ask.tap span i.ok { transform: scale(.92); }
 .c-ask.big { position: static; width: 82%; opacity: 1; transform: none; font-size: 15px; padding: 20px 22px; gap: 12px; }
 .c-ask.big code { font-size: 14px; }
 .c-limits { width: 82%; display: flex; flex-direction: column; gap: 16px; padding: 24px; border-radius: 20px; background: var(--card2); border: 1px solid var(--line); }
@@ -288,10 +292,13 @@ footer a:hover { color: var(--ink); }
 .c-limits i.hot::after { background: #ff8a5c; }
 .panel.in .c-limits i::after, .c-limits.in i::after { transform: none; }
 .c-timeline { width: 82%; display: flex; flex-direction: column; gap: 0; border-left: 2px solid var(--line); padding-left: 22px; }
-.c-timeline div { position: relative; padding: 12px 0; display: flex; gap: 16px; font-size: 15px; color: var(--mute); }
+.c-timeline div { opacity: 0; transform: translateY(10px); transition: opacity .7s ease, transform .7s ease; transition-delay: var(--d, 0s);
+  position: relative; padding: 12px 0; display: flex; gap: 16px; font-size: 15px; color: var(--mute); }
 .c-timeline div::before { content: ""; position: absolute; left: -29px; top: 18px; width: 12px; height: 12px; border-radius: 50%; background: var(--card2); border: 2px solid #ffffff33; }
 .c-timeline em { font-style: normal; font-variant-numeric: tabular-nums; color: var(--dim); width: 44px; }
 .c-timeline .a { color: var(--a); }
+.panel.in .c-timeline div { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { .c-timeline div, .term span { opacity: 1; transform: none; transition: none; } }
 .c-timeline div:has(.a)::before { border-color: var(--a); background: var(--glow); }
 @media (max-width: 760px) {
   .c-app { grid-template-columns: 1fr; } .c-side { display: none; }

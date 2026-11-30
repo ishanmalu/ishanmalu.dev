@@ -79,23 +79,25 @@ document.addEventListener('DOMContentLoaded', () => {
     o.observe(el);
   });
 
-  // Corral: the terminal plays a turn, a permission prompt slides in and is allowed, then it loops
+  // Corral: the terminal plays a turn, a permission prompt slides in and is allowed, then it loops.
+  // Lines are built once and only fade in (opacity), so nothing reflows or blinks; the loop pauses off screen.
   all('[data-term]').forEach(el => {
-    const lines = el.dataset.term.split('\n'), ask = el.parentElement.querySelector('[data-ask]');
-    const paint = n => { el.textContent = ''; lines.slice(0, n).forEach((l, i) => {
-      const s = document.createElement('span'); s.textContent = l + '\n';
+    const ask = el.parentElement.querySelector('[data-ask]');
+    const rows = el.dataset.term.split('\n').map(l => {
+      const s = document.createElement('span'); s.textContent = l;
       if (l.startsWith('✓')) s.className = 'ok'; else if (l.startsWith('›')) s.className = 'me';
-      el.appendChild(s); }); };
-    if (RM) { paint(lines.length); return; }
-    let n = 0, phase = 0;
-    const step = () => {
-      if (n < lines.length) { paint(++n); return setTimeout(step, n < 3 ? 700 : 520); }
-      if (!ask) { n = 0; return setTimeout(step, 2500); }
-      if (phase === 0) { ask.classList.add('show'); phase = 1; return setTimeout(step, 1800); }
-      if (phase === 1) { ask.classList.add('tap'); phase = 2; return setTimeout(step, 350); }
-      ask.classList.remove('show', 'tap'); phase = 0; n = 0; setTimeout(step, 1400);
-    };
-    const o = new IntersectionObserver(([e]) => { if (!e.isIntersecting) return; o.disconnect(); step(); });
-    o.observe(el);
+      el.appendChild(s); return s;
+    });
+    if (RM) { rows.forEach(r => r.classList.add('on')); return; }
+    let n = 0, phase = 0, timer = 0, live = false;
+    const at = (ms) => { clearTimeout(timer); if (live) timer = setTimeout(step, ms); };
+    function step() {
+      if (n < rows.length) { rows[n++].classList.add('on'); return at(n < 3 ? 650 : 480); }
+      if (ask && phase === 0) { ask.classList.add('show'); phase = 1; return at(1900); }
+      if (ask && phase === 1) { ask.classList.add('tap'); phase = 2; return at(450); }
+      if (phase < 3) { ask && ask.classList.remove('show', 'tap'); el.classList.add('fade'); phase = 3; return at(700); }
+      rows.forEach(r => r.classList.remove('on')); el.classList.remove('fade'); n = 0; phase = 0; at(500);
+    }
+    new IntersectionObserver(([e]) => { live = e.isIntersecting; live ? at(400) : clearTimeout(timer); }).observe(el);
   });
 });
