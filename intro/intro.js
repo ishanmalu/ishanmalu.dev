@@ -71,4 +71,31 @@ document.addEventListener('DOMContentLoaded', () => {
     const show = () => { chips.forEach((c, k) => c.classList.toggle('on', k === i)); tip.textContent = tips[i]; i = (i + 1) % chips.length; };
     show(); if (!RM) setInterval(show, 2200);
   });
+
+  // Corral: limit rings fill once on screen
+  all('[data-gauge]').forEach(el => {
+    const fg = el.querySelector('.fg'), v = +el.dataset.gauge;
+    const o = new IntersectionObserver(([e]) => { if (!e.isIntersecting) return; o.disconnect(); fg.style.strokeDashoffset = String(94.25 * (1 - v / 100)); });
+    o.observe(el);
+  });
+
+  // Corral: the terminal plays a turn, a permission prompt slides in and is allowed, then it loops
+  all('[data-term]').forEach(el => {
+    const lines = el.dataset.term.split('\n'), ask = el.parentElement.querySelector('[data-ask]');
+    const paint = n => { el.textContent = ''; lines.slice(0, n).forEach((l, i) => {
+      const s = document.createElement('span'); s.textContent = l + '\n';
+      if (l.startsWith('✓')) s.className = 'ok'; else if (l.startsWith('›')) s.className = 'me';
+      el.appendChild(s); }); };
+    if (RM) { paint(lines.length); return; }
+    let n = 0, phase = 0;
+    const step = () => {
+      if (n < lines.length) { paint(++n); return setTimeout(step, n < 3 ? 700 : 520); }
+      if (!ask) { n = 0; return setTimeout(step, 2500); }
+      if (phase === 0) { ask.classList.add('show'); phase = 1; return setTimeout(step, 1800); }
+      if (phase === 1) { ask.classList.add('tap'); phase = 2; return setTimeout(step, 350); }
+      ask.classList.remove('show', 'tap'); phase = 0; n = 0; setTimeout(step, 1400);
+    };
+    const o = new IntersectionObserver(([e]) => { if (!e.isIntersecting) return; o.disconnect(); step(); });
+    o.observe(el);
+  });
 });

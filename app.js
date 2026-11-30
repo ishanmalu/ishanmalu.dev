@@ -91,30 +91,77 @@
       x.beginPath(); x.arc(w / 2, h / 2, R * .42, 0, 7); x.fill();
     },
     corral(x, w, h, t, c) {
-      x.fillStyle = '#0b0b10'; x.fillRect(0, 0, w, h);
-      const cx = w / 2, cy = h * .5, R = Math.min(w, h) * .34, P = 7, k = (t % P) / P;
-      // the fence: posts rise, then the rail draws round, closing at the gate
-      const posts = 14, draw = Math.min(1, Math.max(0, (k - .12) / .3));
-      x.strokeStyle = c; x.globalAlpha = .45; x.lineWidth = 1.6;
-      x.beginPath(); x.arc(cx, cy, R, Math.PI * .25, Math.PI * .25 + draw * Math.PI * 2); x.stroke();
-      x.globalAlpha = 1; x.fillStyle = c;
-      for (let i = 0; i < posts; i++) {
-        const a = Math.PI * .25 + (i / posts) * Math.PI * 2, on = Math.min(1, Math.max(0, (k * posts * 1.6) - i * .4));
-        x.save(); x.translate(cx + Math.cos(a) * R, cy + Math.sin(a) * R); x.rotate(a);
-        x.globalAlpha = on; x.fillRect(-5 * on, -2.5, 10 * on, 5); x.restore();
+      // One loop, ~11 s: the fence builds, the agents walk in through the gate and get to work,
+      // the limit ring fills, the night passes, the ring resets and they carry on. Then fade and repeat.
+      const P = 11, k = (t % P) / P, cl = v => Math.min(1, Math.max(0, v)), ease = v => 1 - (1 - cl(v)) ** 3;
+      const bg = x.createRadialGradient(w * .5, h * .05, 4, w * .5, h * .4, Math.max(w, h));
+      bg.addColorStop(0, '#151a33'); bg.addColorStop(1, '#07070b'); x.fillStyle = bg; x.fillRect(0, 0, w, h);
+      // night falls in the middle of the loop: stars and a moon, then dawn
+      const night = Math.sin(cl((k - .5) / .25) * Math.PI);
+      if (night > 0) {
+        for (let i = 0; i < 26; i++) {
+          const sx = (noise(i * 3.1, 1) * 1.6 - .3) * w, sy = noise(i * 1.7, 4) * h * .35;
+          x.globalAlpha = night * (.3 + .5 * noise(i, t * .8)); x.fillStyle = '#fff'; x.fillRect(sx, sy, 1.4, 1.4);
+        }
+        x.globalAlpha = night * .9; x.fillStyle = '#e9ecff'; x.beginPath(); x.arc(w * .86, h * .16, Math.min(w, h) * .05, 0, 7); x.fill();
+        x.fillStyle = '#151a33'; x.beginPath(); x.arc(w * .86 + Math.min(w, h) * .022, h * .15, Math.min(w, h) * .046, 0, 7); x.fill();
       }
-      // the herd walks in through the gate and settles
-      const herd = ['#d97757', '#10a37f', '#4f8df9', '#b28cff', '#f2b56b', '#6cc7d9'];
-      herd.forEach((col, i) => {
-        const s = Math.min(1, Math.max(0, (k - .3 - i * .05) / .3)), e = 1 - (1 - s) ** 3;
-        const ga = Math.PI * .25 + (i - 2.5) * .25, far = R * 2.6;
-        const ea = (i / herd.length) * Math.PI * 2, er = i ? R * .45 : 0;
-        const px = cx + Math.cos(ga) * far * (1 - e) + Math.cos(ea) * er * e;
-        const py = cy + Math.sin(ga) * far * (1 - e) + Math.sin(ea) * er * e + Math.sin(t * 3 + i) * 1.5 * e;
-        x.globalAlpha = Math.min(1, s * 2) * (k > .92 ? (1 - k) / .08 : 1);
-        x.fillStyle = col; x.beginPath(); x.roundRect(px - 7, py - 7, 14, 14, 4); x.fill();
-      });
       x.globalAlpha = 1;
+      // the pen, seen slightly from above
+      const cx = w * .5, cy = h * .6, rx = Math.min(w * .38, h * .62), ry = rx * .42, gate = Math.PI * .5;
+      const ring = a => ({ x: cx + Math.cos(a) * rx, y: cy + Math.sin(a) * ry });
+      const build = ease((k - .02) / .22), posts = 16, gap = .32;
+      x.fillStyle = c; x.globalAlpha = .07; x.beginPath(); x.ellipse(cx, cy, rx, ry, 0, 0, 7); x.fill();
+      // rails: draw round from both sides of the gate
+      x.strokeStyle = c; x.lineWidth = 1.4;
+      for (const lift of [10, 19]) {
+        x.globalAlpha = .55; x.beginPath();
+        const from = gate + gap / 2, span = (Math.PI * 2 - gap) * build;
+        for (let i = 0; i <= 64; i++) { const p = ring(from + span * i / 64); i ? x.lineTo(p.x, p.y - lift) : x.moveTo(p.x, p.y - lift); }
+        x.stroke();
+      }
+      for (let i = 0; i <= posts; i++) {
+        const a = gate + gap / 2 + (Math.PI * 2 - gap) * i / posts, on = cl(build * (posts + 4) - i);
+        if (!on) continue;
+        const p = ring(a), front = Math.sin(a) > 0;
+        x.globalAlpha = (front ? .95 : .5) * on; x.fillStyle = c; x.fillRect(p.x - 1.5, p.y - 24 * on, 3, 24 * on);
+      }
+      // the agents: Claude, Codex and friends, each a little window with a blinking cursor
+      const herd = ['#d97757', '#10a37f', '#4f8df9', '#b28cff', '#f2b56b'], sz = Math.max(12, Math.min(w, h) * .075);
+      const out = k > .93 ? 1 - (k - .93) / .07 : 1;
+      const spots = herd.map((_, i) => { const a = Math.PI * 1.1 + i * (Math.PI * 1.25 / (herd.length - 1)); return { x: cx + Math.cos(a) * rx * .5, y: cy + Math.sin(a) * ry * .45 }; });
+      const resetAt = .74, limit = cl((k - .3) / (.5 - .3)), reset = k > resetAt;
+      herd.forEach((col, i) => {
+        const e = ease((k - .2 - i * .045) / .16), gx = cx, gy = cy + ry + h * .25;
+        const px = gx + (spots[i].x - gx) * e, py = gy + (spots[i].y - gy) * e + (e < 1 ? Math.sin(t * 14 + i) * 2 : 0);
+        if (e <= 0) return;
+        x.globalAlpha = cl(e * 3) * out;
+        x.fillStyle = '#000a'; x.beginPath(); x.ellipse(px, py + sz * .62, sz * .55, sz * .14, 0, 0, 7); x.fill();
+        x.fillStyle = col; x.beginPath(); x.roundRect(px - sz / 2, py - sz / 2, sz, sz, sz * .26); x.fill();
+        // working: a cursor blinks; asleep at the limit: dimmed, a small z; reset: busy again
+        const asleep = limit >= 1 && !reset;
+        x.fillStyle = '#0b0b10';
+        if (asleep) { x.globalAlpha *= .9; x.fillRect(px - sz * .25, py, sz * .5, sz * .08);
+          x.fillStyle = '#e9ecff'; x.globalAlpha = night * out; x.font = `600 ${Math.round(sz * .5)}px system-ui, sans-serif`;
+          x.fillText('z', px + sz * .45, py - sz * .6 - ((t * 8 + i * 5) % 8)); }
+        else if (e >= 1 && (t * 2.4 + i) % 1 < .6) x.fillRect(px - sz * .22, py - sz * .2, sz * .12, sz * .38);
+        // a little spark when a turn finishes
+        if (e >= 1 && !asleep) { const f = (t * .7 + i * .37) % 1; if (f < .18) { x.strokeStyle = col; x.globalAlpha = (1 - f / .18) * out; x.lineWidth = 1.5;
+          x.beginPath(); x.arc(px, py, sz * (.7 + f * 3), 0, 7); x.stroke(); } }
+      });
+      // the limit ring in the corner: fills while they work, then resets and they carry on
+      const R = Math.min(w, h) * .085, gx = w * .12, gy = h * .17, v = reset ? cl(1 - (k - resetAt) / .05) * 1 + cl((k - resetAt - .05) / .2) * .3 : limit;
+      x.globalAlpha = out; x.lineWidth = R * .26; x.lineCap = 'round';
+      x.strokeStyle = '#ffffff17'; x.beginPath(); x.arc(gx, gy, R, 0, 7); x.stroke();
+      x.strokeStyle = v >= .99 && !reset ? '#ff8a5c' : c;
+      if (v > .005) { x.beginPath(); x.arc(gx, gy, R, -Math.PI / 2, -Math.PI / 2 + v * Math.PI * 2); x.stroke(); }
+      x.lineCap = 'butt';
+      x.fillStyle = '#f3f1ec'; x.font = `500 ${Math.round(R * .62)}px system-ui, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle';
+      x.fillText(`${Math.round(v * 100)}`, gx, gy);
+      x.textAlign = 'left'; x.fillStyle = '#ffffff99'; x.font = `500 ${Math.round(R * .42)}px system-ui, sans-serif`;
+      const label = reset && k < resetAt + .12 ? 'reset · continuing' : limit >= 1 && !reset ? 'limit · waits for reset' : 'limit used';
+      x.fillText(label, gx + R * 1.5, gy);
+      x.globalAlpha = 1; x.textBaseline = 'alphabetic';
     },
     kulku(x, w, h, t, c) {
       x.fillStyle = '#0e0d0b'; x.fillRect(0, 0, w, h);
