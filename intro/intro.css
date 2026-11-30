@@ -293,4 +293,12 @@ footer a:hover { color: var(--ink); }
 .c-timeline em { font-style: normal; font-variant-numeric: tabular-nums; color: var(--dim); width: 44px; }
 .c-timeline .a { color: var(--a); }
 .c-timeline div:has(.a)::before { border-color: var(--a); background: var(--glow); }
-@media (max-width: 760px) { .c-app { grid-template-columns: 1fr; } .c-side { display: none; } .c-limits div { grid-template-columns: 90px 1fr 38px; } }
+@media (max-width: 760px) {
+  .c-app { grid-template-columns: 1fr; } .c-side { display: none; }
+  .corral .mac .scr { aspect-ratio: 3 / 4; }
+  .term { font-size: 10.5px; padding: 12px; }
+  .c-ask { left: 10px; right: 10px; bottom: 10px; width: auto; padding: 10px 12px; font-size: 11.5px; }
+  .c-ask.big { width: 92%; font-size: 14px; padding: 16px; }
+  .c-limits, .c-timeline { width: 92%; } .c-limits { padding: 18px; }
+  .c-limits div { grid-template-columns: 84px 1fr 36px; font-size: 13px; }
+}
