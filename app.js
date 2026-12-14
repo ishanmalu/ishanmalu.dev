@@ -180,6 +180,37 @@
       x.fillStyle = '#f5f3ee'; x.font = `600 ${Math.round(R * .5)}px system-ui, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle';
       x.fillText(`${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`, cx, cy);
     },
+    kvanta(x, w, h, t, c) {
+      x.fillStyle = '#f4f2ec'; x.fillRect(0, 0, w, h);
+      // squared paper
+      const g = Math.max(14, Math.round(w / 22)); x.strokeStyle = '#00000012'; x.lineWidth = 1;
+      for (let i = g; i < w; i += g) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, h); x.stroke(); }
+      for (let i = g; i < h; i += g) { x.beginPath(); x.moveTo(0, i); x.lineTo(w, i); x.stroke(); }
+      // a line of handwriting draws itself, then the answer appears in orange
+      const P = 7, k = (t % P) / P, wr = Math.min(1, k / .55), y0 = h * .5, x0 = w * .1, x1 = w * .62;
+      x.strokeStyle = '#1b1b1b'; x.lineWidth = Math.max(2, w / 220); x.lineCap = 'round'; x.lineJoin = 'round';
+      x.beginPath();
+      for (let i = 0, n = 160; i <= n * wr; i++) {
+        const u = i / n, px = x0 + (x1 - x0) * u, py = y0 - Math.abs(Math.sin(u * 31)) * h * .09 * (1 - .4 * Math.sin(u * 5)) + Math.sin(u * 13) * h * .02;
+        i ? x.lineTo(px, py) : x.moveTo(px, py);
+      }
+      x.stroke();
+      const a = Math.min(1, Math.max(0, (k - .6) / .1)) * (k > .93 ? (1 - k) / .07 : 1);
+      if (a > 0) {
+        x.globalAlpha = a; x.fillStyle = '#1b1b1b'; x.font = `400 ${Math.round(h * .14)}px Georgia, serif`; x.textBaseline = 'alphabetic'; x.textAlign = 'left';
+        x.fillText('=', x1 + w * .04, y0);
+        x.fillStyle = c; x.fillText('48 J', x1 + w * .11, y0);
+        x.globalAlpha = 1;
+      }
+      // a ✓ under the working
+      const v = Math.min(1, Math.max(0, (k - .72) / .08));
+      if (v > 0 && k < .93) {
+        x.strokeStyle = '#2fa36b'; x.lineWidth = Math.max(2.5, w / 160);
+        x.beginPath(); x.moveTo(x0, h * .7); x.lineTo(x0 + w * .025 * Math.min(1, v * 2), h * .7 + h * .04 * Math.min(1, v * 2));
+        if (v > .5) x.lineTo(x0 + w * .025 + w * .05 * (v - .5) * 2, h * .74 - h * .1 * (v - .5) * 2);
+        x.stroke();
+      }
+    },
     brew(x, w, h, t, c) {
       const g = x.createRadialGradient(w / 2, 0, 4, w / 2, 0, h * 1.1); g.addColorStop(0, '#2a1b10'); g.addColorStop(1, '#120c08');
       x.fillStyle = g; x.fillRect(0, 0, w, h);
