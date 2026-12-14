@@ -502,15 +502,18 @@
     hidden.textContent = text;
     const letters = document.createElement('span');
     letters.setAttribute('aria-hidden', 'true');
+    // letters are grouped per word, so a narrow screen wraps between words, never inside one
+    let word = null;
     for (const ch of text) {
       const box = document.createElement('span');
-      if (ch === ' ') { box.className = 'sp'; letters.append(box); continue; }
+      if (ch === ' ') { box.className = 'sp'; letters.append(box); word = null; continue; }
+      if (!word) { word = document.createElement('span'); word.className = 'wd'; letters.append(word); }
       const g = document.createElement('b');
       g.textContent = ch;
       box.className = 'ch';
       box.style.setProperty('--i', n++);
       box.append(g);
-      letters.append(box);
+      word.append(box);
       split.push({ el: box, g, small, w: 500, y: 0, o: .55 });
     }
     el.replaceChildren(hidden, letters);
@@ -523,7 +526,7 @@
     const fs = new Map();
     const ws = split.map(s => s.el.getBoundingClientRect().width);
     split.forEach((s, i) => {
-      const p = s.el.parentElement.parentElement;
+      const p = s.el.closest('.split');
       if (!fs.has(p)) fs.set(p, parseFloat(getComputedStyle(p).fontSize));
       s.el.style.width = (ws[i] / fs.get(p)).toFixed(4) + 'em';
     });
@@ -543,7 +546,7 @@
   cue.addEventListener('click', e => {
     e.preventDefault();
     const top = pinned ? pinStart() : $('#rows').getBoundingClientRect().top + scrollY - innerHeight * .18;
-    lenis ? lenis.scrollTo(top, { duration: 1.8 }) : scrollTo({ top, behavior: RM ? 'auto' : 'smooth' });
+    lenis ? lenis.scrollTo(top, { duration: 2.4, easing: t => 1 - Math.pow(1 - t, 4) }) : scrollTo({ top, behavior: RM ? 'auto' : 'smooth' });
   });
   const cueState = () => cue.classList.toggle('gone', scrollY > 40);
   addEventListener('scroll', cueState, { passive: true });
@@ -556,7 +559,7 @@
     const items = rows.map(r => r.parentElement);
     const check = () => {
       let k = 0;
-      const line = innerHeight * .94;
+      const line = innerHeight * (FINE ? .92 : .96);
       items.forEach(li => {
         if (li.classList.contains('seen')) return;
         if (li.getBoundingClientRect().top < line) { li.style.setProperty('--r', k++); li.classList.add('seen'); }
@@ -800,6 +803,8 @@
   // the height the layout was built for (see the resize handler below)
   let layoutW = innerWidth, layoutH = innerHeight;
   let pinned = false, pinTop = 0, pinExtra = 0, seg = 0, stops = [];
+  const NUDGE_MAX = .08;
+  let NUDGE = NUDGE_MAX; // see stopFor()
   // Measured once per layout (load, fonts, resize) so nothing is re-measured while animating.
   let docH = 0, railLen = 1, centers = [];
   function layoutPin() {
@@ -811,6 +816,7 @@
     if (!pinned) { docH = document.documentElement.scrollHeight; return; }
     pinTop = Math.round((vh - qh) / 2);
     seg = Math.round(vh * .75);
+    NUDGE = Math.min(NUDGE_MAX, 60 / seg);
     pinExtra = seg * P.length;
     // where the line stops: each checkpoint's centre, then the next-quest ring at the very end
     stops = centers.map(c => c / railLen);
@@ -831,7 +837,7 @@
   // were resting on commits to the next one in that direction, like jaru.dev, so a gentle
   // scroll moves on instead of being pulled back.
   let anchor = 0;
-  const NUDGE = .08;
+  // one wheel notch is ~75px after Lenis' multiplier, so on tall screens 8% of a step can be more than a notch
   function stopFor(sPos) {
     const d = sPos - anchor;
     const i = d > NUDGE ? Math.ceil(sPos - NUDGE) : d < -NUDGE ? Math.floor(sPos + NUDGE) : anchor;
@@ -843,13 +849,14 @@
     seenY = scrollY; seenH = vh; seenDoc = doc;
     // 1. the title lifts, shrinks a touch and dissolves as you leave the first screen
     if (!RM) {
-      const p = Math.min(1, Math.max(0, scrollY / (vh * .75)));
+      const p = Math.min(1, Math.max(0, scrollY / (vh * .95)));
       if (Math.abs(p - liftP) > .001) {
         liftP = p;
         const e = p * p * (3 - 2 * p);
         lift.style.transform = `translateY(${(-e * vh * .12).toFixed(1)}px) scale(${(1 - e * .07).toFixed(4)})`;
         lift.style.opacity = (1 - e).toFixed(3);
-        lift.style.filter = e > .01 ? `blur(${(e * 6).toFixed(2)}px)` : '';
+        // blur is costly on phones; there the title only fades and lifts
+        if (FINE) lift.style.filter = e > .01 ? `blur(${(e * 6).toFixed(2)}px)` : '';
       }
     }
     // 2. scrolling picks where the quest line should be; questFrame() glides it there
@@ -905,12 +912,13 @@
   // FOLLOW tracks the scroll closely; STEP_MODE is the timed glide between projects.
   const FOLLOW = 'follow', STEP_MODE = 'step';
   let qShown = 0, qTarget = 0, mode = FOLLOW, qFrom = 0, qT = 1;
-  const STEP = .75, easeOut = t => 1 - Math.pow(1 - t, 4);
+  // a gentle ease-in-out so each step starts softly and lands softly
+  const STEP = 1.15, easeOut = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
   function questFrame(dt) {
     let qp;
     if (RM) qp = qTarget;
     else if (mode === STEP_MODE) { qT = Math.min(1, qT + dt / STEP); qp = qFrom + (qTarget - qFrom) * easeOut(qT); }
-    else qp = damp(qShown, qTarget, 14, dt);
+    else qp = damp(qShown, qTarget, FINE ? 8 : 5, dt);
     if (Math.abs(qp - qShown) < .00005 && questP >= 0) return;
     qShown = Math.abs(qp - qTarget) < .0002 ? qTarget : qp;
     if (Math.abs(qShown - questP) > .0002 || qShown === qTarget) { questP = qShown; quest.style.setProperty('--p', qShown.toFixed(4)); }
@@ -950,7 +958,7 @@
   // a press on the scrollbar (outside the page's width) means the user is dragging it
   addEventListener('pointerdown', e => { if (e.clientX >= document.documentElement.clientWidth) { dragging = true; clearTimeout(settleT); } });
   addEventListener('pointerup', () => { if (dragging) { dragging = false; queueSettle(); } });
-  const glideTo = y => lenis ? lenis.scrollTo(y, { duration: .55, easing: t => 1 - Math.pow(1 - t, 3) }) : scrollTo({ top: y, behavior: RM ? 'auto' : 'smooth' });
+  const glideTo = y => lenis ? lenis.scrollTo(y, { duration: 1, easing: t => 1 - Math.pow(1 - t, 4) }) : scrollTo({ top: y, behavior: RM ? 'auto' : 'smooth' });
   function settle() {
     if (!pinned || touching || dragging || !ov.hidden) return;
     if (lenis && Math.abs(lenis.velocity) > .15) { queueSettle(); return; }
@@ -971,7 +979,7 @@
     const start = pinStart(), sPos = (scrollY - start) / seg;
     if (sPos < -.02 || sPos > P.length + .02) return;
     // quick repeated presses queue up: count from where the last press was heading
-    const heading = performance.now() - keyAt < 600 && keyTo >= 0;
+    const heading = performance.now() - keyAt < 900 && keyTo >= 0;
     const here = heading ? keyTo : Math.round(Math.min(P.length, Math.max(0, sPos)));
     const to = here + (down ? 1 : -1);
     if (to < 0 || to > P.length) return; // past either end, scroll normally
@@ -981,7 +989,7 @@
     keyTo = to; keyAt = performance.now();
     glideTo(start + to * seg);
   });
-  function queueSettle() { clearTimeout(settleT); settleT = setTimeout(settle, 120); }
+  function queueSettle() { clearTimeout(settleT); settleT = setTimeout(settle, 180); }
   addEventListener('scroll', () => { if (!touching) queueSettle(); }, { passive: true });
   document.fonts.ready.then(() => { layoutPin(); seenY = NaN; story(); questP = -1; });
   story();
