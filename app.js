@@ -182,34 +182,60 @@
     },
     kvanta(x, w, h, t, c) {
       x.fillStyle = '#f4f2ec'; x.fillRect(0, 0, w, h);
-      // squared paper
-      const g = Math.max(14, Math.round(w / 22)); x.strokeStyle = '#00000012'; x.lineWidth = 1;
+      const g = Math.max(14, Math.round(w / 22)); x.strokeStyle = '#00000010'; x.lineWidth = 1;
       for (let i = g; i < w; i += g) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, h); x.stroke(); }
       for (let i = g; i < h; i += g) { x.beginPath(); x.moveTo(0, i); x.lineTo(w, i); x.stroke(); }
-      // a line of handwriting draws itself, then the answer appears in orange
-      const P = 7, k = (t % P) / P, wr = Math.min(1, k / .55), y0 = h * .5, x0 = w * .1, x1 = w * .62;
-      x.strokeStyle = '#1b1b1b'; x.lineWidth = Math.max(2, w / 220); x.lineCap = 'round'; x.lineJoin = 'round';
-      x.beginPath();
-      for (let i = 0, n = 160; i <= n * wr; i++) {
-        const u = i / n, px = x0 + (x1 - x0) * u, py = y0 - Math.abs(Math.sin(u * 31)) * h * .09 * (1 - .4 * Math.sin(u * 5)) + Math.sin(u * 13) * h * .02;
-        i ? x.lineTo(px, py) : x.moveTo(px, py);
-      }
-      x.stroke();
-      const a = Math.min(1, Math.max(0, (k - .6) / .1)) * (k > .93 ? (1 - k) / .07 : 1);
-      if (a > 0) {
-        x.globalAlpha = a; x.fillStyle = '#1b1b1b'; x.font = `400 ${Math.round(h * .14)}px Georgia, serif`; x.textBaseline = 'alphabetic'; x.textAlign = 'left';
-        x.fillText('=', x1 + w * .04, y0);
-        x.fillStyle = c; x.fillText('48 J', x1 + w * .11, y0);
-        x.globalAlpha = 1;
-      }
-      // a ✓ under the working
-      const v = Math.min(1, Math.max(0, (k - .72) / .08));
-      if (v > 0 && k < .93) {
-        x.strokeStyle = '#2fa36b'; x.lineWidth = Math.max(2.5, w / 160);
-        x.beginPath(); x.moveTo(x0, h * .7); x.lineTo(x0 + w * .025 * Math.min(1, v * 2), h * .7 + h * .04 * Math.min(1, v * 2));
-        if (v > .5) x.lineTo(x0 + w * .025 + w * .05 * (v - .5) * 2, h * .74 - h * .1 * (v - .5) * 2);
+      // one loop: draw a right triangle by hand, label it, write the sum, get the answer in orange
+      const P = 9, k = (t % P) / P, fade = k > .92 ? 1 - (k - .92) / .08 : 1;
+      const seg = (a, b) => Math.min(1, Math.max(0, (k - a) / (b - a)));
+      const ink = '#1d1d1d', u = Math.min(w * .1, h * .2);
+      const A = { x: w * .12, y: h * .5 + 1.5 * u }, B = { x: A.x + 4 * u, y: A.y }, C = { x: A.x, y: A.y - 3 * u };
+      // a slightly wobbly pen line, revealed from start to end
+      const line = (p, q, f, seed) => {
+        if (f <= 0) return; x.beginPath();
+        for (let i = 0, n = 40; i <= n * f; i++) {
+          const v = i / n, j = Math.sin(v * 9 + seed) * u * .025;
+          const px = p.x + (q.x - p.x) * v + j * (q.y - p.y) / u / 5, py = p.y + (q.y - p.y) * v + j;
+          i ? x.lineTo(px, py) : x.moveTo(px, py);
+        }
+        x.stroke();
+      };
+      x.globalAlpha = fade; x.strokeStyle = ink; x.lineCap = 'round'; x.lineJoin = 'round'; x.lineWidth = Math.max(2, w / 230);
+      line(C, A, seg(.02, .12), 1); line(A, B, seg(.12, .24), 2); line(B, C, seg(.24, .38), 3);
+      // the right-angle mark
+      const m = u * .38, rm = seg(.38, .43);
+      if (rm > 0) { x.lineWidth = Math.max(1.5, w / 320); x.beginPath(); x.moveTo(A.x, A.y - m); x.lineTo(A.x + m * rm, A.y - m); if (rm > .5) x.lineTo(A.x + m, A.y - m + m * (rm - .5) * 2); x.stroke(); }
+      // labels appear like handwriting (clip sweep left to right)
+      const write = (s, px, py, f, size, col, font) => {
+        if (f <= 0) return; x.save(); x.font = font || `italic 400 ${Math.round(size)}px Georgia, serif`;
+        const tw = x.measureText(s).width; x.beginPath(); x.rect(px - 2, py - size, (tw + 4) * f, size * 1.4); x.clip();
+        x.fillStyle = col || ink; x.textAlign = 'left'; x.textBaseline = 'alphabetic'; x.fillText(s, px, py); x.restore();
+      };
+      const fs = u * .5;
+      write('3', A.x - fs * .9, (A.y + C.y) / 2 + fs * .3, seg(.44, .48), fs);
+      write('4', (A.x + B.x) / 2 - fs * .2, A.y + fs * 1.15, seg(.48, .52), fs);
+      write('c', (B.x + C.x) / 2 + fs * .25, (B.y + C.y) / 2 - fs * .1, seg(.52, .56), fs);
+      // the working, then Kvanta's answer in orange
+      const lx = B.x + u * .7, ly = C.y + u * 1.1, lh = fs * 1.6;
+      write('c² = 3² + 4²', lx, ly, seg(.58, .68), fs);
+      write('c = ', lx, ly + lh, seg(.69, .73), fs);
+      const ans = seg(.76, .8);
+      if (ans > 0) {
+        x.save(); x.font = `italic 400 ${Math.round(fs)}px Georgia, serif`; const off = x.measureText('c = ').width; x.restore();
+        x.save(); x.globalAlpha = fade * ans; x.fillStyle = c; x.font = `italic 500 ${Math.round(fs * 1.05)}px Georgia, serif`;
+        x.fillText('5', lx + off, ly + lh + (1 - ans) * fs * .3); x.restore();
+        // a soft tick: the step checker agrees
+        const v = seg(.82, .88); x.strokeStyle = '#2f9e6a'; x.lineWidth = Math.max(2, w / 220);
+        const tx = lx + off + fs * 1.1, ty = ly + lh - fs * .3;
+        x.beginPath(); x.moveTo(tx, ty); x.lineTo(tx + fs * .25 * Math.min(1, v * 2), ty + fs * .25 * Math.min(1, v * 2));
+        if (v > .5) x.lineTo(tx + fs * .25 + fs * .45 * (v - .5) * 2, ty + fs * .25 - fs * .6 * (v - .5) * 2);
         x.stroke();
       }
+      // angle θ at B, measured
+      const th = seg(.6, .7);
+      if (th > 0) { x.strokeStyle = c; x.lineWidth = Math.max(1.5, w / 300); x.beginPath(); x.arc(B.x, B.y, u * .7, Math.PI, Math.PI + Math.atan2(3, 4) * th, false); x.stroke();
+        write('36.9°', B.x - u * 2.05, B.y - u * .3, seg(.7, .76), fs * .62, c); }
+      x.globalAlpha = 1;
     },
     brew(x, w, h, t, c) {
       const g = x.createRadialGradient(w / 2, 0, 4, w / 2, 0, h * 1.1); g.addColorStop(0, '#2a1b10'); g.addColorStop(1, '#120c08');
