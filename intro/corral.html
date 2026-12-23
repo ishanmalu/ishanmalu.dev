@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Corral · Every coding agent, one window</title>
-<meta name="description" content="A Mac app that keeps Claude Code and Codex chats across several accounts in one window, shows every plan's limits, answers permission prompts from anywhere and continues work when a limit resets.">
+<meta name="description" content="A free, open source Mac app that keeps Claude Code, Codex and Gemini chats across several accounts in one window, shows every plan's limits, answers permission prompts from anywhere and continues work when a limit resets.">
 <meta name="theme-color" content="#000000">
 <meta name="color-scheme" content="dark">
 <meta property="og:title" content="Corral · Every coding agent, one window">
@@ -30,9 +30,9 @@
 
 <main>
   <header class="hero wrap">
-    <p class="eyebrow rv">Corral for Mac</p>
+    <p class="eyebrow rv">Corral for Mac · 0.4</p>
     <h1 class="rv" data-css="--d:.08s">All your agents.<br><span class="grad">Finally in one pen.</span></h1>
-    <p class="lede rv" data-css="--d:.16s">Claude Code and Codex, across every account you have, side by side in one native window. <b>It watches the limits, answers the prompts and keeps the work going while you're away.</b></p>
+    <p class="lede rv" data-css="--d:.16s">Claude Code, Codex, Gemini and more, across every account you have, side by side in one window. <b>It watches the limits, answers the prompts and keeps the work going while you're away.</b></p>
     <div class="cta rv" data-css="--d:.24s">
       <a class="pill lg" href="https://corral.ishanmalu.dev">Download for Mac</a>
       <a class="link" href="#how">See how it works</a>
@@ -140,14 +140,16 @@
   <section class="wrap center">
     <h2 class="rv">Built for long days with many agents.</h2>
     <div class="bento" data-stagger>
+      <div class="tile rv wide"><div class="ic"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM12 5v14"/><path d="m15 11 2 2 2-2"/></svg></div><h3>Design studio</h3><p>Point at any page or app window, get several redesigns, and drag a bar between old and new to compare.</p></div>
+      <div class="tile rv"><div class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z"/></svg></div><h3>Seven looks</h3><p>Liquid Glass to Windows 95, plus a Nokia one with Snake built in.</p></div>
       <div class="tile rv wide"><div class="ic"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h7"/><path d="m16 15 3 3 3-3"/></svg></div><h3>Review mode</h3><p>Every change, one hunk at a time, full screen. Arrow keys to accept or reject.</p></div>
       <div class="tile rv"><div class="ic"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></svg></div><h3>Lean mode</h3><p>Skips the extras that eat usage. Same answers, far fewer tokens.</p></div>
-      <div class="tile rv"><div class="ic"><svg viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="3"/><path d="M11 18h2"/></svg></div><h3>iPhone app</h3><p>A native app: approve from the lock screen, reply, add tasks, and watch usage and the live Brain.</p></div>
+      <div class="tile rv"><div class="ic"><svg viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="3"/><path d="M11 18h2"/></svg></div><h3>iPhone app</h3><p>Approve from the lock screen, read what changed, pick designs and add tasks.</p></div>
       <div class="tile rv"><div class="ic"><svg viewBox="0 0 24 24"><path d="M4 7h4M4 12h8M4 17h6"/><path d="M15 5l5 5-5 5"/></svg></div><h3>/ commands</h3><p>Your own prompts and Corral's actions, a keystroke away.</p></div>
       <div class="tile rv"><div class="ic"><svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg></div><h3>Your week</h3><p>Turns, tokens, commits and limits, summed up every Monday.</p></div>
-      <div class="tile rv wide"><div class="ic"><svg viewBox="0 0 24 24"><circle cx="6" cy="7" r="2"/><circle cx="18" cy="6" r="2"/><circle cx="12" cy="17" r="2"/><path d="M8 7.5l8-1M7 9l4 6.5M17 8l-4 7.5"/></svg></div><h3>Brain</h3><p>Every account, project, chat and memory file as one linked graph, with what's working right now pulsing live.</p></div>
-      <div class="tile rv"><div class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="7" height="16" rx="2"/><rect x="14" y="4" width="7" height="10" rx="2"/></svg></div><h3>Task board</h3><p>Write tasks once; each runs in its own worktree on the account with the most room.</p></div>
-      <div class="tile rv"><div class="ic"><svg viewBox="0 0 24 24"><path d="M4 6h10M4 18h16M14 3l3 3-3 3M17 15l3 3-3 3"/></svg></div><h3>Race mode</h3><p>Same task to Claude and Codex. Keep the better one.</p></div>
+      <div class="tile rv wide"><div class="ic"><svg viewBox="0 0 24 24"><circle cx="6" cy="7" r="2"/><circle cx="18" cy="6" r="2"/><circle cx="12" cy="17" r="2"/><path d="M8 7.5l8-1M7 9l4 6.5M17 8l-4 7.5"/></svg></div><h3>Brain</h3><p>Every account, project, chat and memory file as one linked graph, moving only when something is working.</p></div>
+      <div class="tile rv"><div class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="7" height="16" rx="2"/><rect x="14" y="4" width="7" height="10" rx="2"/></svg></div><h3>Task board</h3><p>Tasks run on the account with the most room. What a chat leaves undone lands here by itself.</p></div>
+      <div class="tile rv"><div class="ic"><svg viewBox="0 0 24 24"><path d="M4 6h10M4 18h16M14 3l3 3-3 3M17 15l3 3-3 3"/></svg></div><h3>Race mode</h3><p>One task to up to four agents. Keep the best one.</p></div>
       <div class="tile rv"><div class="ic"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0"/></svg></div><h3>Alerts anywhere</h3><p>Slack, Discord, phone or Raycast, when a chat finishes or needs you.</p></div>
       <div class="tile rv"><div class="ic"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></div><h3>Undo a turn</h3><p>Roll the code back to before the agent's last reply.</p></div>
       <div class="tile rv"><div class="ic"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18h2"/></svg></div><h3>Live plan</h3><p>See the agent's own todo list in every chat as it works.</p></div>
@@ -162,6 +164,6 @@
   </section>
 </main>
 
-<footer><div class="wrap"><span>Free for macOS. Chats and numbers on this page are examples.</span><a href="/">Side quests by Ishan Malu</a></div></footer>
+<footer><div class="wrap"><span>Free and <a href="https://github.com/ishanmalu/corral">open source</a> for macOS 14 or later. Chats and numbers on this page are examples.</span><a href="/">Side quests by Ishan Malu</a></div></footer>
 </body>
 </html>
