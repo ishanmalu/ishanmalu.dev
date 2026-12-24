@@ -163,6 +163,63 @@
       x.fillText(label, gx + R * 1.5, gy);
       x.globalAlpha = 1; x.textBaseline = 'alphabetic';
     },
+    kaiku(x, w, h, t, c) {
+      // a chat on the Mac; the phone shows it in its own shape. A finger flicks it, and both scroll
+      const P = 8, k = (t % P) / P, cl = v => Math.min(1, Math.max(0, v)), io = v => { v = cl(v); return v * v * (3 - 2 * v); };
+      const bg = x.createRadialGradient(w * .72, h * .4, 4, w * .72, h * .4, Math.max(w, h) * .8);
+      bg.addColorStop(0, '#12233a'); bg.addColorStop(1, '#0a0c11'); x.fillStyle = bg; x.fillRect(0, 0, w, h);
+      const rr = (X, Y, W, H, R) => { x.beginPath(); x.roundRect(X, Y, W, H, R); };
+      const u = Math.min(w / 1.7, h), mw = u * .92, mh = mw * .63, ph = u * .78, pw = ph * .47;
+      const gap = u * .1, mx = (w - mw - gap - pw) / 2, my = h * .5 - mh * .55, px = mx + mw + gap, py = h * .5 - ph / 2;
+      // flick, glide to a stop, and back again
+      const flick = (a, d) => 1 - Math.pow(1 - cl((k - a) / d), 4);
+      const off = flick(.14, .3) + flick(.36, .3) - 2 * io((k - .82) / .14);
+      const chat = (X, Y, W, H, row, R) => {
+        x.save(); rr(X, Y, W, H, R); x.clip(); x.fillStyle = '#16181d'; x.fillRect(X, Y, W, H);
+        const y0 = Y - off * row * 3.2;
+        for (let i = 0; i < 16; i++) {
+          const y = y0 + i * row + row * .3, me = i % 3 === 1, bw = W * (me ? .46 : .5 + .32 * noise(i * 1.7, 5));
+          if (y > Y + H || y + row < Y) continue;
+          x.fillStyle = me ? c : '#2a2e37'; x.globalAlpha = me ? .85 : 1;
+          rr(me ? X + W * .94 - bw : X + W * .06, y, bw, row * .72, row * .2); x.fill();
+          x.fillStyle = '#ffffff'; x.globalAlpha = me ? .75 : .32;
+          for (let l = 0; l < 2; l++) x.fillRect((me ? X + W * .94 - bw : X + W * .06) + row * .2, y + row * (.2 + l * .22), (bw - row * .4) * (l ? .6 : .92), Math.max(1, row * .08));
+          x.globalAlpha = 1;
+        }
+        x.restore();
+      };
+      // the Mac
+      x.fillStyle = '#23272f'; rr(mx, my, mw, mh, mw * .03); x.fill();
+      const b = mw * .018, sx = mx + b, sy = my + b, sw = mw - b * 2, sh = mh - b * 2;
+      const wall = x.createLinearGradient(sx, sy, sx + sw, sy + sh); wall.addColorStop(0, '#0d1b33'); wall.addColorStop(1, '#1f4d86');
+      x.fillStyle = wall; rr(sx, sy, sw, sh, mw * .016); x.fill();
+      const wx = sx + sw * .16, wy = sy + sh * .12, ww = sw * .68, wh = sh * .78, bar = wh * .09;
+      x.fillStyle = '#20242c'; rr(wx, wy, ww, wh, mw * .014); x.fill();
+      ['#ff5f57', '#febc2e', '#28c840'].forEach((q, i) => { x.fillStyle = q; x.beginPath(); x.arc(wx + bar * (.6 + i * .6), wy + bar / 2, bar * .18, 0, 7); x.fill(); });
+      chat(wx, wy + bar, ww, wh - bar, wh * .15, mw * .01);
+      x.fillStyle = '#3a404b'; rr(mx - mw * .07, my + mh, mw * 1.14, mh * .045, mh * .02); x.fill();
+      // an echo travels from the phone to the Mac with every flick
+      const fx = px + pw * .5, fy = py + ph * .62;
+      [.14, .36].forEach(a => {
+        for (let i = 0; i < 3; i++) {
+          const e = cl((k - a - i * .025) / .16); if (e <= 0 || e >= 1) continue;
+          x.strokeStyle = c; x.globalAlpha = (1 - e) * .5; x.lineWidth = Math.max(1, u * .006);
+          x.beginPath(); x.arc(fx, fy, u * (.05 + e * .62), Math.PI * .78, Math.PI * 1.22); x.stroke(); x.globalAlpha = 1;
+        }
+      });
+      // the phone
+      x.fillStyle = '#000'; rr(px, py, pw, ph, pw * .17); x.fill();
+      x.strokeStyle = '#4a505c'; x.lineWidth = Math.max(1, pw * .02); x.stroke();
+      chat(px + pw * .045, py + pw * .045, pw * .91, ph - pw * .09, ph * .115, pw * .13);
+      x.fillStyle = '#000'; rr(px + pw * .35, py + pw * .1, pw * .3, pw * .085, pw * .05); x.fill();
+      // the finger
+      [.1, .32].forEach(a => {
+        const v = (k - a) / .1; if (v < 0 || v > 1) return;
+        const y = fy + ph * .12 - ph * .3 * io(v), al = Math.min(1, v * 5, (1 - v) * 5);
+        x.globalAlpha = al * .35; x.fillStyle = '#fff'; x.beginPath(); x.arc(fx, y, pw * .13, 0, 7); x.fill();
+        x.globalAlpha = al * .9; x.beginPath(); x.arc(fx, y, pw * .07, 0, 7); x.fill(); x.globalAlpha = 1;
+      });
+    },
     kulku(x, w, h, t, c) {
       x.fillStyle = '#0e0d0b'; x.fillRect(0, 0, w, h);
       // a route with a bus gliding along it
