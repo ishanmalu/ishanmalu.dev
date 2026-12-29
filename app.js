@@ -90,6 +90,55 @@
       x.restore(); x.globalAlpha = 1; x.fillStyle = c;
       x.beginPath(); x.arc(w / 2, h / 2, R * .42, 0, 7); x.fill();
     },
+    leftovers(x, w, h, t, c) {
+      // One loop, 10 s: a session writes its list, closes, and the unfinished things stay behind.
+      // It opens again, two get done, and the last one waits for you.
+      const T = (t % 10) / 10, cl = v => Math.min(1, Math.max(0, v)), ease = v => 1 - (1 - cl(v)) ** 3;
+      const ink = '#f3f1ec', u = Math.min(w / 300, h / 225);
+      x.fillStyle = '#120b0e'; x.fillRect(0, 0, w, h);
+      const glow = x.createRadialGradient(w * .5, h * .5, 4, w * .5, h * .5, Math.max(w, h) * .6);
+      glow.addColorStop(0, '#3a1c27'); glow.addColorStop(1, '#120b0e00'); x.fillStyle = glow; x.fillRect(0, 0, w, h);
+      const shut = ease((T - .3) / .07), back = ease((T - .5) / .07), open = 1 - shut + back;
+      const end = 1 - cl((T - .95) / .05), W = 236 * u, H = 158 * u, X = (w - W) / 2, Y = (h - H) / 2;
+      // the session window
+      x.save(); x.globalAlpha = open * end;
+      x.translate(w / 2, h / 2); x.scale(.9 + .1 * open, .9 + .1 * open); x.translate(-w / 2, -h / 2);
+      x.fillStyle = '#09090a'; x.beginPath(); x.roundRect(X, Y, W, H, 10 * u); x.fill();
+      x.strokeStyle = '#ffffff24'; x.lineWidth = 1; x.stroke();
+      x.fillStyle = '#ffffff2e';
+      for (let i = 0; i < 3; i++) { x.beginPath(); x.arc(X + (14 + i * 9) * u, Y + 13 * u, 2.4 * u, 0, 7); x.fill(); }
+      x.font = `400 ${10 * u}px "Geist Mono", ui-monospace, monospace`; x.textBaseline = 'middle';
+      x.fillStyle = '#a3a19a'; x.fillText(T < .4 ? 'Still to do:' : '3 things left from earlier', X + 20 * u, Y + 38 * u);
+      x.restore();
+      // the list: it outlives the window
+      const px = X + 26 * u, at = i => Y + (66 + i * 32) * u;
+      x.lineWidth = 1.2; x.strokeStyle = ink; x.globalAlpha = .22 * end * cl(T / .05);
+      x.beginPath(); x.moveTo(px, at(0)); x.lineTo(px, at(0) + (at(2) - at(0)) * ease(T / .22)); x.stroke();
+      ['Add the tests', 'Fix the layout', 'Pick a colour'].forEach((text, i) => {
+        const on = ease((T - .04 - i * .06) / .06) * end, done = i < 2 ? ease((T - .66 - i * .11) / .05) : 0;
+        if (on <= 0) return;
+        const y = at(i), kept = shut * (1 - back), beat = 1 + .15 * Math.sin(t * 3 + i);
+        x.fillStyle = c; x.globalAlpha = on * (.16 + .16 * kept) * (1 - done);
+        x.beginPath(); x.arc(px, y, (9 + 4 * kept) * u * beat, 0, 7); x.fill();
+        x.globalAlpha = on; x.fillStyle = done > .5 ? ink : c;
+        x.beginPath(); x.arc(px, y, 4.6 * u, 0, 7); x.fill();
+        if (done) {
+          x.strokeStyle = ink; x.globalAlpha = on * (1 - done); x.lineWidth = 1.5;
+          x.beginPath(); x.arc(px, y, (5 + 16 * done) * u, 0, 7); x.stroke();
+        }
+        x.font = `600 ${17 * u}px "Bricolage Grotesque", "Helvetica Neue", sans-serif`; x.textBaseline = 'middle';
+        x.fillStyle = done > .5 ? ink : c; x.globalAlpha = on * (1 - .6 * done);
+        x.fillText(text, px + 18 * u, y + u);
+        const tw = x.measureText(text).width;
+        if (done) { x.fillRect(px + 18 * u, y, tw * done, 1.4 * u); }
+        // the last one is yours
+        if (i === 2) {
+          x.font = `400 ${10 * u}px "Geist Mono", ui-monospace, monospace`; x.textAlign = 'right';
+          x.fillStyle = '#a3a19a'; x.globalAlpha = on * cl((T - .84) / .04); x.fillText('for you', X + W - 18 * u, y + u); x.textAlign = 'left';
+        }
+      });
+      x.globalAlpha = 1;
+    },
     corral(x, w, h, t, c) {
       // One loop, ~11 s: the fence builds, the agents walk in through the gate and get to work,
       // the limit ring fills, the night passes, the ring resets and they carry on. Then fade and repeat.
