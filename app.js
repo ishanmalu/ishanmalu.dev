@@ -139,78 +139,96 @@
       });
       x.globalAlpha = 1;
     },
-    corral(x, w, h, t, c) {
-      // One loop, ~11 s: the fence builds, the agents walk in through the gate and get to work,
-      // the limit ring fills, the night passes, the ring resets and they carry on. Then fade and repeat.
-      const P = 11, k = (t % P) / P, cl = v => Math.min(1, Math.max(0, v)), ease = v => 1 - (1 - cl(v)) ** 3;
-      const bg = x.createRadialGradient(w * .5, h * .05, 4, w * .5, h * .4, Math.max(w, h));
-      bg.addColorStop(0, '#151a33'); bg.addColorStop(1, '#07070b'); x.fillStyle = bg; x.fillRect(0, 0, w, h);
-      // night falls in the middle of the loop: stars and a moon, then dawn
-      const night = Math.sin(cl((k - .5) / .25) * Math.PI);
-      if (night > 0) {
-        for (let i = 0; i < 26; i++) {
-          const sx = (noise(i * 3.1, 1) * 1.6 - .3) * w, sy = noise(i * 1.7, 4) * h * .35;
-          x.globalAlpha = night * (.3 + .5 * noise(i, t * .8)); x.fillStyle = '#fff'; x.fillRect(sx, sy, 1.4, 1.4);
-        }
-        x.globalAlpha = night * .9; x.fillStyle = '#e9ecff'; x.beginPath(); x.arc(w * .86, h * .16, Math.min(w, h) * .05, 0, 7); x.fill();
-        x.fillStyle = '#151a33'; x.beginPath(); x.arc(w * .86 + Math.min(w, h) * .022, h * .15, Math.min(w, h) * .046, 0, 7); x.fill();
+    corral(x, w, h, t) {
+      // The ranch from corral.ishanmalu.dev: a pixel pen that lives through one day every 40 s, from 07:00.
+      const S = Math.max(2, Math.round(w / 230)), W = Math.ceil(w / S), H = Math.ceil(h / S), hour = (7 + t * .6) % 24;
+      const px = (col, X, Y, a = 1, b = 1) => { x.fillStyle = col; x.fillRect(Math.round(X) * S, Math.round(Y) * S, a * S, b * S); };
+      const mix = (a, b, k) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.substr(i, 2), 16) * (1 - k) + parseInt(b.substr(i, 2), 16) * k).toString(16).padStart(2, '0')).join('');
+      // sky top, sky bottom, far hill, near hill, grass, sand, rail
+      const night = ['#080a14', '#1c2a58', '#17233f', '#13222d', '#152b20', '#5a4b3c', '#6d4b35'];
+      const dawn = ['#3a2447', '#ffb48a', '#a06f7c', '#6f7a63', '#5d7f4b', '#d2a878', '#7f4d33'];
+      const day = ['#7fb0e8', '#dbe9fb', '#aecfb8', '#93bf87', '#82b066', '#dfc896', '#8f5f40'];
+      const dusk = ['#2a1838', '#ff9a66', '#86506a', '#5a4a58', '#4b5f40', '#c08a62', '#6f422f'];
+      const keys = [[0, night], [4.5, night], [6.6, dawn], [9, day], [17, day], [19.5, dusk], [21.5, night], [24, night]];
+      const n = keys.findIndex(q => q[0] > hour), [h0, p0] = keys[n - 1], [h1, p1] = keys[n];
+      const C = p0.map((col, i) => mix(col, p1[i], (hour - h0) / (h1 - h0)));
+      const at2 = v => { const q = Math.sin(v * 127.1 + 3.7) * 43758.5; return q - Math.floor(q); }; // the same scatter every frame
+      const line = Math.round(H * .46), dark = Math.max(0, Math.min(1, Math.max(hour - 19.5, 6.6 - hour) / 1.6));
+      for (let i = 0; i < 14; i++) px(mix(C[0], C[1], i / 13), 0, line * i / 14, W, Math.ceil(line / 14) + 1);
+      if (dark) for (let i = 0; i < 40; i++) {
+        x.globalAlpha = dark * (.35 + .5 * Math.abs(Math.sin(i * 2.3 + t * .7)));
+        px('#fff', at2(i * 3.1) * W, at2(i * 7.7 + 40) * line * .72);
       }
       x.globalAlpha = 1;
-      // the pen, seen slightly from above
-      const cx = w * .5, cy = h * .6, rx = Math.min(w * .38, h * .62), ry = rx * .42, gate = Math.PI * .5;
-      const ring = a => ({ x: cx + Math.cos(a) * rx, y: cy + Math.sin(a) * ry });
-      const build = ease((k - .02) / .22), posts = 16, gap = .32;
-      x.fillStyle = c; x.globalAlpha = .07; x.beginPath(); x.ellipse(cx, cy, rx, ry, 0, 0, 7); x.fill();
-      // rails: draw round from both sides of the gate
-      x.strokeStyle = c; x.lineWidth = 1.4;
-      for (const lift of [10, 19]) {
-        x.globalAlpha = .55; x.beginPath();
-        const from = gate + gap / 2, span = (Math.PI * 2 - gap) * build;
-        for (let i = 0; i <= 64; i++) { const p = ring(from + span * i / 64); i ? x.lineTo(p.x, p.y - lift) : x.moveTo(p.x, p.y - lift); }
-        x.stroke();
+      // the sun by day, the moon by night, both on the same arc
+      const sun = hour > 5.5 && hour < 20.5, a = sun ? (hour - 5.5) / 15 : ((hour + 3.5) % 24) / 9, r = Math.round(H * (sun ? .055 : .042));
+      const ox = W * (.06 + .88 * a), oy = line + r - Math.sin(a * Math.PI) * line * .84;
+      for (let y = -r; y <= r; y++) { const q = Math.round(Math.sqrt((r + .4) ** 2 - y * y) - .3); px(sun ? '#ffcf5c' : '#eef0ff', ox - q, oy + y, q * 2 + 1); }
+      if (sun) for (const [k, y] of [[.12, .2], [.52, .12], [.82, .27]]) {
+        x.globalAlpha = .8 * (1 - dark); const X = ((k * W + t * 1.1) % (W + 40)) - 30;
+        px('#fff', X, line * y + 2, 26, 3); px('#fff', X + 6, line * y, 13, 2); x.globalAlpha = 1;
       }
-      for (let i = 0; i <= posts; i++) {
-        const a = gate + gap / 2 + (Math.PI * 2 - gap) * i / posts, on = cl(build * (posts + 4) - i);
-        if (!on) continue;
-        const p = ring(a), front = Math.sin(a) > 0;
-        x.globalAlpha = (front ? .95 : .5) * on; x.fillStyle = c; x.fillRect(p.x - 1.5, p.y - 24 * on, 3, 24 * on);
+      for (let X = 0; X < W; X += 2) {
+        const f = line - H * .05 - Math.sin(X * .021 + 1) * H * .035 - Math.sin(X * .05) * H * .012, m = line + H * .012 - Math.sin(X * .03 + 4) * H * .026;
+        px(C[2], X, f, 2, H * .2); px(C[3], X, m, 2, H * .2);
       }
-      // the agents: Claude, Codex and friends, each a little window with a blinking cursor
-      const herd = ['#d97757', '#10a37f', '#4f8df9', '#b28cff', '#f2b56b'], sz = Math.max(12, Math.min(w, h) * .075);
-      const out = k > .93 ? 1 - (k - .93) / .07 : 1;
-      const spots = herd.map((_, i) => { const a = Math.PI * 1.1 + i * (Math.PI * 1.25 / (herd.length - 1)); return { x: cx + Math.cos(a) * rx * .5, y: cy + Math.sin(a) * ry * .45 }; });
-      const resetAt = .74, limit = cl((k - .3) / (.5 - .3)), reset = k > resetAt;
-      herd.forEach((col, i) => {
-        const e = ease((k - .2 - i * .045) / .16), gx = cx, gy = cy + ry + h * .25;
-        const px = gx + (spots[i].x - gx) * e, py = gy + (spots[i].y - gy) * e + (e < 1 ? Math.sin(t * 14 + i) * 2 : 0);
-        if (e <= 0) return;
-        x.globalAlpha = cl(e * 3) * out;
-        x.fillStyle = '#000a'; x.beginPath(); x.ellipse(px, py + sz * .62, sz * .55, sz * .14, 0, 0, 7); x.fill();
-        x.fillStyle = col; x.beginPath(); x.roundRect(px - sz / 2, py - sz / 2, sz, sz, sz * .26); x.fill();
-        // working: a cursor blinks; asleep at the limit: dimmed, a small z; reset: busy again
-        const asleep = limit >= 1 && !reset;
-        x.fillStyle = '#0b0b10';
-        if (asleep) { x.globalAlpha *= .9; x.fillRect(px - sz * .25, py, sz * .5, sz * .08);
-          x.fillStyle = '#e9ecff'; x.globalAlpha = night * out; x.font = `600 ${Math.round(sz * .5)}px system-ui, sans-serif`;
-          x.fillText('z', px + sz * .45, py - sz * .6 - ((t * 8 + i * 5) % 8)); }
-        else if (e >= 1 && (t * 2.4 + i) % 1 < .6) x.fillRect(px - sz * .22, py - sz * .2, sz * .12, sz * .38);
-        // a little spark when a turn finishes
-        if (e >= 1 && !asleep) { const f = (t * .7 + i * .37) % 1; if (f < .18) { x.strokeStyle = col; x.globalAlpha = (1 - f / .18) * out; x.lineWidth = 1.5;
-          x.beginPath(); x.arc(px, py, sz * (.7 + f * 3), 0, 7); x.stroke(); } }
-      });
-      // the limit ring in the corner: fills while they work, then resets and they carry on
-      const R = Math.min(w, h) * .085, gx = w * .12, gy = h * .17, v = reset ? cl(1 - (k - resetAt) / .05) * 1 + cl((k - resetAt - .05) / .2) * .3 : limit;
-      x.globalAlpha = out; x.lineWidth = R * .26; x.lineCap = 'round';
-      x.strokeStyle = '#ffffff17'; x.beginPath(); x.arc(gx, gy, R, 0, 7); x.stroke();
-      x.strokeStyle = v >= .99 && !reset ? '#ff8a5c' : c;
-      if (v > .005) { x.beginPath(); x.arc(gx, gy, R, -Math.PI / 2, -Math.PI / 2 + v * Math.PI * 2); x.stroke(); }
-      x.lineCap = 'butt';
-      x.fillStyle = '#f3f1ec'; x.font = `500 ${Math.round(R * .62)}px system-ui, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle';
-      x.fillText(`${Math.round(v * 100)}`, gx, gy);
-      x.textAlign = 'left'; x.fillStyle = '#ffffff99'; x.font = `500 ${Math.round(R * .42)}px system-ui, sans-serif`;
-      const label = reset && k < resetAt + .12 ? 'reset · continuing' : limit >= 1 && !reset ? 'limit · waits for reset' : 'limit used';
-      x.fillText(label, gx + R * 1.5, gy);
-      x.globalAlpha = 1; x.textBaseline = 'alphabetic';
+      px(C[4], 0, line + H * .05, W, H);
+      const tuft = mix(C[4], '#0a1a10', .3);
+      for (let i = 0; i < 70; i++) px(tuft, at2(i * 5.3) * W, line + H * .1 + at2(i * 2.9 + 9) * H * .44, i % 3 ? 1 : 2, 1);
+      // the pen: sand, then the back of the fence, then the herd, then the front
+      const cx = W / 2, cy = H * .7, ry = H * .17, rx = Math.min(W * .44, ry * 4.2), gate = .2;
+      for (let y = -ry; y <= ry; y++) { const q = rx * Math.sqrt(Math.max(0, 1 - y * y / ry / ry)); px(C[5], cx - q, cy + y, Math.round(q * 2)); }
+      const post = mix(C[6], '#1a0f0a', .35), at = b => [cx + Math.cos(b) * rx, cy + Math.sin(b) * ry];
+      const fence = (from, to) => {
+        const steps = Math.ceil((to - from) * rx * 1.3);
+        for (let i = 0; i <= steps; i++) { const [X, Y] = at(from + (to - from) * i / steps); px(C[6], X, Y - 7); px(C[6], X, Y - 4); }
+        const many = Math.max(4, Math.round((to - from) * 3.4));
+        for (let i = 0; i <= many; i++) { const [X, Y] = at(from + (to - from) * i / many); px(post, X - 1, Y - 9, 2, 10); }
+      };
+      fence(Math.PI, Math.PI * 2);
+      const bots = [
+        ['#e07a5f', '.XXXXXX.', 'XX.XX.XX', 'XXXXXXXX', '.XXXXXX.'],
+        ['#33b089', '..XXXX..', '.XX..XX.', 'XX.XX.XX', '.XX..XX.', '..XXXX..'],
+        ['#5b8def', '...XX...', '..XXXX..', 'XXXXXXXX', '..XXXX..', '...XX...'],
+        ['#a98bff', '.X....X.', '.XXXXXX.', 'XX.XX.XX', 'XXXXXXXX', '.XX..XX.'],
+        ['#f3f1ec', 'XXXXXXXX', 'X......X', 'X..XX..X', 'X......X', 'XXXXXXXX'],
+        ['#f0b45c', '.....XX.', '...XXX..', '..XXX...', '.XXX....', '.X......'],
+      ];
+      const big = H > 110 ? 2 : 1, herd = bots.map((b, i) => {
+        if (i === 5) { // the last one comes home through the gate, stays a while and leaves again
+          const k = (t % 26) / 26, go = Math.min(1, k / .28, Math.max(0, 1 - k) / .28), e = go * go * (3 - 2 * go);
+          return { b, X: cx, Y: cy + ry * .1 + (1 - e) * (H * .34), move: go < 1 };
+        }
+        const s = t * .22 + i * 1.9, turn = Math.sin(s), near = Math.abs(Math.cos(s));
+        return { b, X: cx + (i - 2) * rx * .31 + turn * rx * .09, Y: cy + (i % 2 ? .38 : -.36) * ry + Math.sin(s * .7) * ry * .12, move: near > .35 };
+      }).sort((p, q) => p.Y - q.Y);
+      for (const o of herd) {
+        const { b, move } = o, X = Math.round(o.X), Y = Math.round(o.Y);
+        const rows = b.slice(1), L = X - 4 * big, foot = move ? Math.floor(t * 5) % 2 : 0, T = Y - (rows.length + 2) * big - foot;
+        x.globalAlpha = .25; px('#000', L, Y, 8 * big, big); x.globalAlpha = 1;
+        rows.forEach((row, y) => [...row].forEach((v, k) => { if (v === 'X') px(b[0], L + k * big, T + y * big, big, big); }));
+        px(b[0], L + 2 * big, Y - 2 * big - foot, big, (foot ? 1 : 2) * big); px(b[0], L + 5 * big, Y - 2 * big - foot, big, 2 * big + foot);
+      }
+      fence(0, Math.PI / 2 - gate); fence(Math.PI / 2 + gate, Math.PI);
+      if (w < 420) return;
+      // one of them asks, and someone says yes
+      const ask = t % 14, who = herd.find(o => o.b === bots[3]);
+      if (ask > 3 && ask < 8.4) {
+        const yes = ask > 6.6, q = yes ? 'On it.' : 'Can I run the tests?', X = who.X * S, Y = (who.Y - 9 * big) * S;
+        x.font = '500 13px Geist, sans-serif'; x.textBaseline = 'middle';
+        const tw = x.measureText(q).width, bw = tw + (yes ? 28 : 86), L = Math.max(10, Math.min(w - bw - 10, X - bw / 2));
+        x.globalAlpha = Math.min(1, (ask - 3) * 5, (8.4 - ask) * 5);
+        x.fillStyle = '#fff'; x.beginPath(); x.roundRect(L, Y - 44, bw, 36, 12); x.moveTo(X - 6, Y - 9); x.lineTo(X, Y - 2); x.lineTo(X + 6, Y - 9); x.fill();
+        x.fillStyle = '#121a2b'; x.fillText(q, L + 14, Y - 25);
+        if (!yes) { x.fillStyle = ask > 6.2 ? '#125732' : '#1c7a45'; x.beginPath(); x.roundRect(L + bw - 58, Y - 39, 53, 26, 8); x.fill(); x.fillStyle = '#fff'; x.fillText('Allow', L + bw - 48, Y - 25); }
+        x.globalAlpha = 1;
+      }
+      // the clock from the site's top bar
+      const ink = mix('#121a2b', '#f3f1ec', Math.max(dark, hour < 8 || hour > 18 ? 1 : 0));
+      x.strokeStyle = ink; x.globalAlpha = .4; x.lineWidth = 1.5; x.beginPath(); x.arc(46, 48, 24, Math.PI * 1.12, Math.PI * 1.88); x.stroke(); x.globalAlpha = 1;
+      const g = Math.PI * (1.12 + .76 * a); x.fillStyle = sun ? '#f3a52b' : '#f2efdc'; x.beginPath(); x.arc(46 + Math.cos(g) * 24, 48 + Math.sin(g) * 24, 4.5, 0, 7); x.fill();
+      x.fillStyle = ink; x.font = '12px "Geist Mono", monospace'; x.textBaseline = 'alphabetic';
+      x.fillText(String(Math.floor(hour)).padStart(2, '0') + ':' + String(Math.floor(hour % 1 * 6) * 10).padStart(2, '0'), 80, 41);
     },
     kaiku(x, w, h, t, c) {
       // a chat on the Mac; the phone shows it in its own shape. A finger flicks it, and both scroll
@@ -762,6 +780,7 @@
     const p = P[i];
     ovI = i;
     ov.style.setProperty('--c', p.c);
+    ov.dataset.k = p.k;
     $('#ovn').textContent = `${String(i + 1).padStart(2, '0')} / ${String(P.length).padStart(2, '0')} · ${p.g}`;
     $('#ovt').textContent = p.n;
     $('#ovd').textContent = p.d;
